@@ -26,6 +26,7 @@ rsync -a --delete \
   --exclude '.env' \
   --exclude '.venv' \
   --exclude 'users/' \
+  --exclude '.vkbottle/' \
   --exclude '__pycache__/' \
   "$source_dir/" "$target_dir/"
 
