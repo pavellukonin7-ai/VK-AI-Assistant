@@ -25,6 +25,37 @@ if [[ -z "${deepseek_key}" || "${deepseek_key}" == *$'\n'* ]]; then
 fi
 trap 'unset deepseek_key' EXIT
 
+echo "Проверяю ключ через официальный DeepSeek API..."
+if ! DEEPSEEK_KEY="${deepseek_key}" python3 - <<'PY'
+import json
+import os
+from urllib.request import Request, urlopen
+
+request = Request(
+    "https://api.deepseek.com/chat/completions",
+    data=json.dumps({
+        "model": "deepseek-v4-pro",
+        "messages": [{"role": "user", "content": "Ответь одним словом: готово"}],
+        "thinking": {"type": "disabled"},
+        "max_tokens": 32,
+    }).encode(),
+    headers={
+        "Authorization": f"Bearer {os.environ['DEEPSEEK_KEY']}",
+        "Content-Type": "application/json",
+    },
+    method="POST",
+)
+with urlopen(request, timeout=45) as response:
+    data = json.load(response)
+if not data.get("choices", [{}])[0].get("message", {}).get("content"):
+    raise RuntimeError("DeepSeek не вернул текстовый ответ")
+PY
+then
+  echo "Проверка ключа не прошла; конфигурация и сервис не изменены." >&2
+  exit 1
+fi
+echo "Ключ и модель deepseek-v4-pro работают."
+
 backup="/root/vk-ai-bot.env.before-deepseek.$(date -u +%Y%m%dT%H%M%SZ)"
 cp -p -- "${env_file}" "${backup}"
 chmod 0600 "${backup}"
