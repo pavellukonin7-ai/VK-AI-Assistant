@@ -32,10 +32,10 @@ class Settings:
     vk_token: str = os.getenv("VK_TOKEN", "").strip()
     openai_api_key: str = os.getenv("OPENAI_API_KEY", "").strip()
     openai_base_url: str = os.getenv(
-        "OPENAI_BASE_URL", "https://foundation-models.api.cloud.ru/v1"
+        "OPENAI_BASE_URL", "https://api.deepseek.com"
     ).rstrip("/")
     openai_model: str = os.getenv(
-        "OPENAI_MODEL", "deepseek-ai/DeepSeek-V4-Pro"
+        "OPENAI_MODEL", "deepseek-v4-pro"
     ).strip()
     temperature: float = _float_env("TEMPERATURE", 0.8)
     max_tokens: int = _int_env("MAX_TOKENS", 1000)
