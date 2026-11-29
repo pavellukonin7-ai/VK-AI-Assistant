@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlparse
 
 import httpx2
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
@@ -57,25 +58,34 @@ class AIService:
             {"role": item.role, "content": item.content} for item in context
         )
 
+        # DeepSeek enables thinking by default. Disable it for this interactive
+        # bot so TEMPERATURE and the existing 1000-token answer limit apply.
+        provider_options = (
+            {"extra_body": {"thinking": {"type": "disabled"}}}
+            if urlparse(settings.openai_base_url).hostname == "api.deepseek.com"
+            else {}
+        )
+
         try:
             response = await self.client.chat.completions.create(
                 model=settings.openai_model,
                 messages=messages,
                 temperature=settings.temperature,
                 max_tokens=settings.max_tokens,
+                **provider_options,
             )
             answer = response.choices[0].message.content
             if not answer:
                 return "Не удалось получить текстовый ответ. Попробуйте ещё раз."
             return answer.strip()
         except APITimeoutError:
-            logger.warning("Foundation Models API: превышен тайм-аут")
+            logger.warning("AI API: превышен тайм-аут")
             return "⏳ Модель отвечает дольше обычного. Попробуйте ещё раз через минуту."
         except APIConnectionError:
-            logger.exception("Foundation Models API: ошибка соединения")
+            logger.exception("AI API: ошибка соединения")
             return "🌐 Не удалось связаться с AI-сервисом. Попробуйте чуть позже."
         except APIStatusError as exc:
-            logger.error("Foundation Models API вернул статус %s", exc.status_code)
+            logger.error("AI API вернул статус %s", exc.status_code)
             return "⚠️ AI-сервис временно недоступен. Попробуйте позже."
         except Exception:
             logger.exception("Непредвиденная ошибка AI-сервиса")
